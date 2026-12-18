@@ -79,6 +79,14 @@ class ParaverConfig
 
     static ParaverConfig *getInstance();
 
+#ifdef __APPLE__
+    // Root of the distributed files (cfgs/, share/, bin/) on macOS:
+    //   1. <name>.app/Contents/Resources when running from an application bundle
+    //   2. $PARAVER_HOME, if defined
+    //   3. installation prefix deduced from the executable path
+    static std::string getMacOSResourcesDir();
+#endif
+
     void readParaverConfigFile();
     static void writeParaverConfigFile( bool writeBackup = true );
     static bool writeDefaultConfig();
