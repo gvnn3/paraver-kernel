@@ -46,6 +46,7 @@
 
 #include "config.h"
 #include "localkernel.h"
+#include "paraverconfig.h"
 #include "kwindow.h"
 #include "khistogram.h"
 #include "histogramstatistic.h"
@@ -126,16 +127,7 @@ LocalKernel::LocalKernel( bool ( *messageFunction )( UserMessageID ) ) :
 #ifdef __APPLE__
   homedir = getenv( "HOME" );
 
-  CFBundleRef mainBundle = CFBundleGetMainBundle();
-  CFURLRef resourcesURL = CFBundleCopyResourcesDirectoryURL(mainBundle);
-  char tmpPath[PATH_MAX];
-  if (!CFURLGetFileSystemRepresentation(resourcesURL, TRUE, (UInt8 *)tmpPath, PATH_MAX))
-  {
-      throw ParaverKernelException();
-  }
-  CFRelease(resourcesURL);
-
-  paraverCFGsDir = std::string( tmpPath ) + std::string( "/cfgs" );
+  paraverCFGsDir = ParaverConfig::getMacOSResourcesDir() + std::string( "/cfgs" );
 
 #else // ! __APPLE__ == LINUX
   homedir = getenv( "HOME" );

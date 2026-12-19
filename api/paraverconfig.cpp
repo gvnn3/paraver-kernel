@@ -37,6 +37,10 @@
 #endif
 #ifdef __APPLE__
   #include "CoreFoundation/CoreFoundation.h"
+  #include <mach-o/dyld.h>
+  #include <climits>
+  #include <cstdlib>
+  #include <vector>
 #endif
 
 #include "paraverconfig.h"
@@ -53,6 +57,72 @@ ParaverConfig *ParaverConfig::getInstance()
     ParaverConfig::instance = new ParaverConfig();
   return ParaverConfig::instance;
 }
+
+#ifdef __APPLE__
+string ParaverConfig::getMacOSResourcesDir()
+{
+  char tmpPath[ PATH_MAX ];
+
+  // 1. Application bundle: <name>.app/Contents/Resources
+  CFBundleRef mainBundle = CFBundleGetMainBundle();
+  if ( mainBundle != nullptr )
+  {
+    bool isAppBundle = false;
+    CFURLRef bundleURL = CFBundleCopyBundleURL( mainBundle );
+    if ( bundleURL != nullptr )
+    {
+      CFStringRef extension = CFURLCopyPathExtension( bundleURL );
+      if ( extension != nullptr )
+      {
+        isAppBundle = CFStringCompare( extension, CFSTR( "app" ), kCFCompareCaseInsensitive ) == kCFCompareEqualTo;
+        CFRelease( extension );
+      }
+      CFRelease( bundleURL );
+    }
+
+    if ( isAppBundle )
+    {
+      string resourcesDir;
+      CFURLRef resourcesURL = CFBundleCopyResourcesDirectoryURL( mainBundle );
+      if ( resourcesURL != nullptr )
+      {
+        if ( CFURLGetFileSystemRepresentation( resourcesURL, TRUE, (UInt8 *)tmpPath, PATH_MAX ) )
+          resourcesDir = tmpPath;
+        CFRelease( resourcesURL );
+      }
+      if ( !resourcesDir.empty() )
+        return resourcesDir;
+    }
+  }
+
+  // 2. Not bundled (command line install): $PARAVER_HOME as in Linux
+  const char *paraverHome = getenv( "PARAVER_HOME" );
+  if ( paraverHome != nullptr && paraverHome[ 0 ] != '\0' )
+    return string( paraverHome );
+
+  // 3. Installation prefix: <prefix>/bin/<executable> => <prefix>
+  uint32_t size = 0;
+  _NSGetExecutablePath( nullptr, &size );
+  vector<char> executablePath( size + 1, '\0' );
+  if ( _NSGetExecutablePath( executablePath.data(), &size ) == 0 &&
+       realpath( executablePath.data(), tmpPath ) != nullptr )
+  {
+    string dir( tmpPath );
+    dir = dir.substr( 0, dir.find_last_of( '/' ) );
+
+    const string binSuffix( "/bin" );
+    if ( dir.size() >= binSuffix.size() &&
+         dir.compare( dir.size() - binSuffix.size(), binSuffix.size(), binSuffix ) == 0 )
+      dir = dir.substr( 0, dir.size() - binSuffix.size() );
+
+    if ( !dir.empty() )
+      return dir;
+  }
+
+  throw ParaverKernelException();
+}
+#endif
+
 
 ParaverConfig::ParaverConfig() : isModified( false )
 {
@@ -107,18 +177,15 @@ ParaverConfig::ParaverConfig() : isModified( false )
   }
 
 #ifdef __APPLE__
-  CFBundleRef mainBundle = CFBundleGetMainBundle();
-  CFURLRef resourcesURL = CFBundleCopyResourcesDirectoryURL(mainBundle);
-  char tmpPath[PATH_MAX];
-  if (!CFURLGetFileSystemRepresentation(resourcesURL, TRUE, (UInt8 *)tmpPath, PATH_MAX))
-  {
-      throw ParaverKernelException();
-  }
-  CFRelease(resourcesURL);
+  const std::string resourcesDir = ParaverConfig::getMacOSResourcesDir();
 
   paraverHomeDir      = homedir;
-  paraverCFGsDir      = std::string( tmpPath ) + std::string( "/cfgs" );
-  paraverXMLDir       = homedir;
+  paraverCFGsDir      = resourcesDir + std::string( "/cfgs" );
+
+  struct stat tmpStat;
+  paraverXMLDir       = resourcesDir + std::string( "/share/filters-config" );
+  if ( stat( paraverXMLDir.c_str(), &tmpStat ) != 0 || !S_ISDIR( tmpStat.st_mode ) )
+    paraverXMLDir     = homedir;
   paraverTutorialsDir = homedir + std::string( "/paraver-tutorials" );
 #else // not __APPLE__
   if ( getenv( "PARAVER_HOME" ) == nullptr )
