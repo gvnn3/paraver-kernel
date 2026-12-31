@@ -1030,6 +1030,11 @@ int main( int argc, char *argv[] )
         }
       }
     }
+    else
+    {
+      // parseArguments() has already reported what is wrong.
+      return 1;
+    }
   }
 
   return 0;
