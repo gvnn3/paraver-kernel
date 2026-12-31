@@ -7,7 +7,7 @@ build tree; set `PARAMEDIR` to test another one.
 |---|---|
 | `version.sh` | `paramedir --version` succeeds |
 | `missing-cfg.sh` | a missing cfg is reported with a failing exit status |
-| `missing-trace.sh` | a missing trace is reported, no crash, no output |
+| `missing-trace.sh` | a missing trace is reported with a failing exit status, no output |
 | `cfg-*.sh` | the cfg runs on every trace, writes a non-empty result, and the result is the same with 1 and with 4 OpenMP threads |
 
 ## Test data
