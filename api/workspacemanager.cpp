@@ -22,6 +22,7 @@
 \*****************************************************************************/
 
 #include "workspacemanager.h"
+#include "paraverconfig.h"
 #include "paraverkernelexception.h"
 
 #ifdef _WIN32
@@ -249,16 +250,7 @@ void WorkspaceManager::loadXML()
     baseDir = tmpParaverPath.substr( 0, tmpParaverPath.size() - 4 );
   }
 #elif defined( __APPLE__ )
-    CFBundleRef mainBundle = CFBundleGetMainBundle();
-    CFURLRef resourcesURL = CFBundleCopyResourcesDirectoryURL(mainBundle);
-    char tmpPath[PATH_MAX];
-    if (!CFURLGetFileSystemRepresentation(resourcesURL, TRUE, (UInt8 *)tmpPath, PATH_MAX))
-    {
-        throw ParaverKernelException();
-    }
-    CFRelease(resourcesURL);
-
-    baseDir = tmpPath;
+  baseDir = ParaverConfig::getMacOSResourcesDir();
 #else
   if( getenv( "PARAVER_HOME" ) == nullptr )
     baseDir = "";

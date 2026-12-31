@@ -1,0 +1,68 @@
+name: Linux build
+
+# Builds with the distribution's GCC and Boost, once per Ubuntu image.
+
+on:
+  push:
+    branches: [dev, gnn-m-mac]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    env:
+      PREFIX: ${{ github.workspace }}/_prefix
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake libtool pkg-config \
+            libboost-dev libboost-serialization-dev libboost-date-time-dev \
+            libxml2-dev zlib1g-dev
+
+      - name: Show toolchain
+        run: |
+          g++ --version
+          grep BOOST_LIB_VERSION /usr/include/boost/version.hpp
+
+      - name: Bootstrap
+        run: ./bootstrap
+
+      - name: Configure
+        run: |
+          ./configure --prefix="$PREFIX" \
+            --with-boost-libdir="/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)" \
+            --enable-openmp
+
+      - name: Build
+        run: make -j"$(nproc)"
+
+      - name: Install
+        run: make install
+
+      - name: Smoke test
+        run: |
+          "$PREFIX/bin/paramedir" --version
+          ldd "$PREFIX/bin/paramedir.bin" | grep -q libgomp
+
+      - name: Upload config.log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: config-log-${{ matrix.os }}
+          path: config.log
