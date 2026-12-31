@@ -72,3 +72,8 @@ utils/pcfparser/old/*.o
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/tasks.json
+test-driver
+tests/Makefile
+tests/Makefile.in
+tests/*.log
+tests/*.trs

@@ -51,6 +51,10 @@ jobs:
       - name: Build
         run: make -j"$(sysctl -n hw.ncpu)"
 
+      # Tests that need traces are skipped: the test data is not in the repository.
+      - name: Test suite
+        run: make check || { cat tests/test-suite.log; exit 1; }
+
       - name: Install
         run: make install
 

@@ -3,7 +3,9 @@ SUBDIRS = \
 	include \
 	src \
 	api \
-	utils
+	utils \
+	. \
+	tests
 
 nobase_include_HEADERS = \
 	utils/traceparser/pcffileparser.cpp \
